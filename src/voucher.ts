@@ -1,10 +1,10 @@
 /**
- * The voucher this page shows. Its id is the path, and the page looks it up on the voucher
- * server, whose origin is set when the page is built (`VITE_VOUCHER_SERVER`). At the site's root
- * there is no voucher, and the ocean is empty; an id with no voucher behind it brings up junk.
+ * The voucher this page shows, from its path. At the site's root there is no voucher, and the ocean
+ * is empty.
  *
- * A development server without a voucher server makes a demo voucher up: the path is its code
- * (`/FJAM-7K2Q-XW4D`), with 10% off for six months; `/garbage` is junk.
+ * Built with a voucher server (`VITE_VOUCHER_SERVER`, its origin), the path is the voucher's id,
+ * looked up there; an id with no voucher behind it brings up junk. Without one, the path makes the
+ * voucher up, as `fromPath` reads it.
  */
 const SERVER = import.meta.env.VITE_VOUCHER_SERVER?.replace(/\/+$/, '');
 /** How long the voucher server has to answer before the page gives up on it, in milliseconds. */
@@ -36,14 +36,19 @@ const NOWHERE = 'This voucher link doesn’t lead anywhere.';
 const UNREACHABLE = 'The voucher couldn’t be fetched. Try again in a moment.';
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
-/** The first path segment after the site's base, decoded. */
-function voucherId() {
-  const segment = location.pathname.slice(import.meta.env.BASE_URL.length).split('/')[0] ?? '';
-  try {
-    return decodeURIComponent(segment).trim();
-  } catch {
-    return segment.trim();
-  }
+/** The path's segments after the site's base, decoded. */
+function pathSegments() {
+  return location.pathname
+    .slice(import.meta.env.BASE_URL.length)
+    .split('/')
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment).trim();
+      } catch {
+        return segment.trim();
+      }
+    })
+    .filter(Boolean);
 }
 
 /** What the voucher takes off, as the card prints it: "10%", "$50" or "$5/seat". */
@@ -89,13 +94,29 @@ async function lookUp(id: string): Promise<Found> {
   }
 }
 
-/** The development server's demo voucher, its code the path. */
-function demo(id: string): Found {
-  if (id.toLowerCase() === 'garbage') return { voucher: null, reason: NOWHERE };
-  return { voucher: { code: id.toUpperCase(), discount: '10%', description: 'for the first six months', used: false } };
+/**
+ * A voucher made up from the path, with no voucher server: `/CODE`, 10% off for six months, then
+ * optionally the percentage off, the months it lasts (0 for good), and `used`:
+ * `/CODE/25/3/used`. `/garbage` is junk.
+ */
+function fromPath([code, ...rest]: string[]): Found {
+  if (code.toLowerCase() === 'garbage') return { voucher: null, reason: NOWHERE };
+  const used = rest.at(-1)?.toLowerCase() === 'used';
+  const [percent, months] = (used ? rest.slice(0, -1) : rest).map(Number);
+  const off = percent > 0 && percent <= 100 ? percent : 10;
+  const lasting = Number.isInteger(months) && months >= 0 ? months : 6;
+  return {
+    voucher: {
+      code: code.toUpperCase(),
+      discount: `${off}%`,
+      description: descriptionOf(lasting === 0 ? null : lasting),
+      used,
+    },
+  };
 }
 
-const id = voucherId();
+const path = pathSegments();
 
 /** The voucher behind the path, looked up as soon as the page loads; null at the site's root. */
-export const lookup: Promise<Found> | null = id ? (SERVER ? lookUp(id) : Promise.resolve(demo(id))) : null;
+export const lookup: Promise<Found> | null =
+  path.length === 0 ? null : SERVER ? lookUp(path[0]) : Promise.resolve(fromPath(path));

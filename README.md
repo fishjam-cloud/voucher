@@ -44,8 +44,6 @@ shaders written in TypeScript. Physics by [Rapier](https://rapier.rs).
 - **[Rapier](https://rapier.rs)**: the rope and card, stepped at a fixed 60 Hz and interpolated
   between steps. It loads on its own while the page starts, so the water shows right away and the
   bare line hangs in it until the catch is ready.
-- **The [Fishjam design system](https://github.com/fishjam-cloud/design-system)**: the page's few
-  controls, such as the copy pill and the toast.
 
 ## Run it
 
@@ -54,60 +52,33 @@ Edge or Safari.
 
 ```sh
 pnpm install
-pnpm dev        # http://localhost:5173/FJAM-7K2Q-XW4D
+pnpm dev        # then open http://localhost:5173/FJAM-7K2Q-XW4D
 ```
 
-Without a voucher server, `pnpm dev` makes up a demo voucher. The path is its code, for 10% off
-for six months. `/garbage` brings up junk, and `/` is an empty ocean.
+The path makes the voucher up:
 
-## Vouchers and the voucher server
+| Path                        | What comes up on the line                        |
+| --------------------------- | ------------------------------------------------ |
+| `/FJAM-7K2Q-XW4D`           | A voucher with that code, 10% off for six months |
+| `/FJAM-7K2Q-XW4D/25`        | 25% off                                          |
+| `/FJAM-7K2Q-XW4D/25/3`      | 25% off for the first three months               |
+| `/FJAM-7K2Q-XW4D/25/1`      | 25% off for your first month                     |
+| `/FJAM-7K2Q-XW4D/25/0`      | 25% off on every payment                         |
+| `/FJAM-7K2Q-XW4D/used`      | A used voucher, scratched and weathered          |
+| `/FJAM-7K2Q-XW4D/25/3/used` | Any of the above, used                           |
+| `/garbage`                  | Junk: an old boot or a soda can                  |
+| `/`                         | Nothing: an empty ocean                          |
 
-The path is the voucher's id. The page looks it up on a voucher server, whose origin is set when
-the page is built:
-
-```sh
-VITE_VOUCHER_SERVER=https://api.example.com pnpm build   # typecheck and build into dist/
-```
-
-A build fails without it. The page asks `GET {VITE_VOUCHER_SERVER}/api/v1/vouchers/{id}`, where
-`{id}` is 26 lowercase letters and digits, and expects:
-
-```json
-{ "code": "FISHJAM10", "type": "percent", "amount": "10", "currency": null, "months": 6, "used": false }
-```
-
-- **`type`**: `percent`, `fixed` or `fixed_per_seat`. For a fixed discount, `amount` is in
-  currency units and `currency` is an ISO code, such as `"50.00"` and `"USD"`.
-- **`months`**: 1 when the discount applies once, `null` when it applies for good.
-- **`used: true`**: the weathered card.
-- **A 404**: junk saying the link leads nowhere.
-- **Anything else, or no answer within 10 seconds**: junk saying to try again.
-
-The server must allow the page's origin through CORS.
-
-## Hosting
-
-The build is static files. Any host works if it serves `index.html` for every path that isn't a
-file, since each path is a voucher id. `node scripts/precompress.mjs dist` writes `.br` and `.gz`
-files next to the large assets, for hosts that serve precompressed files. The largest is the
-physics engine, about 4.3 MB raw and 1.2 MB with brotli.
-
-The `Dockerfile` builds it and serves it with [Caddy](https://caddyserver.com), precompressed and
-cached:
-
-```sh
-docker build --build-arg VITE_VOUCHER_SERVER=https://api.example.com -t fishjam-voucher .
-docker run --rm -p 8080:80 fishjam-voucher                                # http://localhost:8080
-docker run --rm -p 80:80 -p 443:443 -e SITE_ADDRESS=voucher.example.com fishjam-voucher   # HTTPS
-```
+Drag the card about, scratch the foil to reveal the code, then tap it to copy it.
+`pnpm build` builds it into `dist/`, and `pnpm preview` serves that build.
 
 ## Where things are
 
 | File              | What it does                                                                        |
 | ----------------- | ----------------------------------------------------------------------------------- |
-| `src/main.ts`     | The page: hosting the scene, the hint, copying the code, pointer input              |
+| `src/main.ts`     | The page: running the scene, the hint, copying the code, pointer input              |
 | `src/scene.ts`    | The Kit scene: water, camera, passes, bloom and finish, and the catch joining it    |
-| `src/voucher.ts`  | The voucher id from the path, looked up on the voucher server                       |
+| `src/voucher.ts`  | The voucher, from the path                                                          |
 | `src/catch.ts`    | The voucher on its line: card, scratching, revealing and copying, dragging          |
 | `src/junk.ts`     | Junk on the line: a raymarched boot or can                                          |
 | `src/card.ts`     | The card's mesh and shader: printed faces, hole, foil, a used card's weathering     |
@@ -119,13 +90,7 @@ docker run --rm -p 80:80 -p 443:443 -e SITE_ADDRESS=voucher.example.com fishjam-
 | `src/life.ts`     | Bubbles and marine snow: Kit `particles`                                            |
 | `src/flakes.ts`   | Flakes of foil scratched off: Kit `particles`                                       |
 | `src/layout.ts`   | Shared measurements and brand colours                                               |
-| `src/style.css`   | The page's controls, from design-system tokens and primitives                       |
-| `src/fishjam.css` | The Fishjam design system, synced into the repository: never edit it here           |
-
-`src/fishjam.css` and `src/fonts/` are copied from the
-[design system](https://github.com/fishjam-cloud/design-system) by its `pnpm sync`, as
-`fishjam-design-system.json` says. `node scripts/fishjam-design-system-check.mjs` fails if they
-were edited by hand. To update them, sync again from there.
+| `src/style.css`   | The page's controls: the hint, the code to copy, the toast                          |
 
 ## License
 
