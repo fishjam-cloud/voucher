@@ -108,6 +108,19 @@ const REEL_DRAG = 5;
 const REELING = 0.25;
 /** The fastest a released card may drift on. */
 const MAX_THROW = 5;
+/**
+ * How much the card's own up steadies the way up laid in its plane: as the card lies flat, the
+ * world's up there vanishes, and without it the turning about the card's axes would spin it wildly.
+ */
+const UPRIGHT_HOLD = 0.1;
+/**
+ * Collision groups, as Rapier packs them: what a collider is in the high 16 bits, and what it
+ * collides with in the low. The rope's segments keep clear of each other but pass what hangs on
+ * the line: against it, the heavy rope would shove the light card about, or tunnel into it and
+ * jitter.
+ */
+const ROPE_GROUPS = 0x0002_0002;
+const CATCH_GROUPS = 0x0001_0001;
 
 /** A pose of the card: where it is and how it is turned. */
 export interface Pose {
@@ -157,7 +170,7 @@ export async function createRig(hanging: Hanging = CARD_HANGING) {
         .setAngularDamping(ROPE_DRAG),
     );
     // Heavy segments: Rapier's solver lets a light rope stretch under the card
-    world.createCollider(RAPIER.ColliderDesc.ball(0.1).setDensity(10), body);
+    world.createCollider(RAPIER.ColliderDesc.ball(0.1).setDensity(10).setCollisionGroups(ROPE_GROUPS), body);
     return body;
   };
 
@@ -179,9 +192,9 @@ export async function createRig(hanging: Hanging = CARD_HANGING) {
       .setAngularDamping(CARD_SPIN_DRAG),
   );
   world.createCollider(
-    RAPIER.ColliderDesc.cuboid(...hanging.half).setDensity(
-      hanging.mass / (8 * hanging.half[0] * hanging.half[1] * hanging.half[2]),
-    ),
+    RAPIER.ColliderDesc.cuboid(...hanging.half)
+      .setDensity(hanging.mass / (8 * hanging.half[0] * hanging.half[1] * hanging.half[2]))
+      .setCollisionGroups(CATCH_GROUPS),
     card,
   );
 
@@ -322,7 +335,9 @@ export async function createRig(hanging: Hanging = CARD_HANGING) {
         // tips a twirled card.
         turnOf(card, turn);
         vec3.transformQuat(Z, turn, face);
-        vec3.normalize(vec3.addScaled(Y, face, -face[1], upright), upright);
+        vec3.transformQuat(Y, turn, level);
+        vec3.addScaled(Y, face, -face[1], upright);
+        vec3.normalize(vec3.addScaled(upright, level, UPRIGHT_HOLD, upright), upright);
         vec3.cross(face, upright, across);
         const spin = card.angvel();
         vec3.set(spin.x, spin.y, spin.z, spinning);
@@ -343,7 +358,6 @@ export async function createRig(hanging: Hanging = CARD_HANGING) {
         tipSpin = (tipSpin + vec3.dot(onto, across) * FACE_PULL * firm) * (1 - FACE_DRAG * firm * STEP);
 
         // Turned like a wheel past its limit, the water stops it and the hook turns it back
-        vec3.transformQuat(Y, turn, level);
         const wheel = Math.atan2(vec3.dot(vec3.cross(upright, level, crossed), face), vec3.dot(upright, level));
         const over = Math.abs(wheel) - hanging.wheel;
         if (over > 0) {
