@@ -117,6 +117,66 @@ canvas {
   transform: translate(-50%, 0);
 }
 
+/* Who made it, in a corner: small, quiet, its links brighter */
+#credits {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
+  max-width: calc(100vw - 32px);
+  color: var(--colors-alpha-white-55);
+  font-size: var(--font-sizes-sm);
+  line-height: var(--line-heights-normal);
+}
+
+/* Where the line breaks, it breaks before "using", never inside what follows */
+#credits .together {
+  white-space: nowrap;
+}
+
+#credits a {
+  color: var(--colors-alpha-white-94);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+#credits a:hover {
+  text-decoration: underline;
+}
+
+#credits a:focus-visible {
+  outline: 2px solid var(--colors-interactive-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radii-sm);
+}
+
+#credits .github {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  vertical-align: bottom;
+}
+
+#credits .github svg {
+  width: 1em;
+  height: 1em;
+}
+
+/* On a phone, centred across the top */
+@media (max-width: 479px) {
+  #credits {
+    left: 50%;
+    width: max-content;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+}
+
+@media (min-width: 768px) {
+  #credits {
+    font-size: var(--font-sizes-md);
+  }
+}
+
 #fallback {
   position: fixed;
   inset: 0;
