@@ -1,0 +1,134 @@
+/* The page's few controls are the Fishjam design system's (fishjam.css, synced from
+   github.com/fishjam-cloud/design-system: never edit it here): its type, colours, radii and the copy pill. They
+   sit straight on the dark water, so text on it takes the design system's white alphas. */
+@import './fishjam.css';
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  /* The water, as the scene draws it, until the scene is in */
+  background: linear-gradient(#0d5f84, #062b4a 55%, #010d26);
+  color: var(--colors-alpha-white-94);
+  font-family: var(--fonts-body);
+  font-size: var(--font-sizes-md);
+  line-height: var(--line-heights-normal);
+  -webkit-font-smoothing: antialiased;
+}
+
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+}
+
+#hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+  color: var(--colors-alpha-white-55);
+  font-size: var(--font-sizes-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The code, once revealed: a label over the copy pill, above the hint */
+#panel {
+  position: fixed;
+  left: 50%;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  animation: rise var(--durations-slow) ease-out;
+}
+
+#panel .fjx-label {
+  color: var(--colors-alpha-white-55);
+}
+
+/* The design system's copy pill is dark, which sinks into the water: here it takes its light colours
+   instead, ink on the surface like its toast, through the pill's own colour hook, turning sand under
+   the pointer */
+#copy {
+  --fjx-pill-bg: var(--colors-bg-surface);
+  color: var(--colors-text-default);
+}
+
+#copy:hover {
+  --fjx-pill-bg: var(--colors-interactive-ghost-hover);
+}
+
+#copy .fjx-copy-icon::before,
+#copy .fjx-copy-icon::after {
+  border-color: var(--colors-text-default);
+}
+
+#copy .fjx-copy-state {
+  color: var(--colors-text-link);
+}
+
+#code {
+  letter-spacing: var(--letter-spacings-wide);
+}
+
+#panel[hidden],
+#fallback[hidden] {
+  display: none;
+}
+
+/* A toast as the design system's: a floating card with a light edge and no shadow */
+#toast {
+  position: fixed;
+  left: 50%;
+  top: calc(24px + env(safe-area-inset-top));
+  transform: translate(-50%, -8px);
+  padding: 12px 16px;
+  border: 1px solid var(--colors-border-emphasis);
+  border-radius: var(--radii-xl);
+  background: var(--colors-bg-surface);
+  color: var(--colors-text-default);
+  font-size: var(--font-sizes-sm);
+  font-weight: var(--font-weights-medium);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--durations-normal) ease,
+    transform var(--durations-normal) ease;
+}
+
+#toast.shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#fallback {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}

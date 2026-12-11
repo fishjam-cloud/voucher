@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fishjam Voucher</title>
+    <meta name="description" content="A Fishjam voucher, reeled up from the sea on a fishing line: scratch it to reveal your code." />
+    <meta name="theme-color" content="#062b4a" />
+  </head>
+  <body>
+    <canvas aria-label="A Fishjam voucher card caught on a fishing hook underwater. Drag it, scratch the foil to reveal the code."></canvas>
+
+    <p id="hint">Reeling in your voucher…</p>
+
+    <div id="panel" hidden>
+      <span class="fjx-label">Your code</span>
+      <button id="copy" class="fjx-copy-pill fjx-copy-pill--lg" type="button" aria-label="Copy your code">
+        <code id="code"></code>
+        <span class="fjx-copy-state" aria-hidden="true">
+          <span class="fjx-copy-icon"></span>
+          <span class="fjx-copied-label">Copied</span>
+        </span>
+      </button>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <div id="fallback" hidden>
+      <p>This voucher needs a browser with WebGPU, such as a recent Chrome, Edge or Safari.</p>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

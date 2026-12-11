@@ -1,0 +1,10 @@
+# The build needs the sources, their configs, scripts/ and the Caddyfile; nothing else.
+.git
+.claude
+.env
+.env.*
+node_modules
+dist
+*.md
+Dockerfile
+.dockerignore

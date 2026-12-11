@@ -1,0 +1,18 @@
+{
+  "version": "0.1.0",
+  "apps": [
+    {
+      "dir": ".",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "primitives"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+# The Fishjam voucher page: a static single-page app built into /srv.
+#
+# SITE_ADDRESS picks the mode:
+#   voucher.example.com  on its own: serves :80 and :443 and gets a certificate for the name
+#   :80 (the default)    behind a reverse proxy that terminates TLS: plain HTTP, no certificates
+{$SITE_ADDRESS::80} {
+	root * /srv
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		# The path is the voucher code: don't send it to other sites.
+		Referrer-Policy "no-referrer"
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	# Vite's hashed build output: a file's name changes with its content, so it is cached for
+	# good. A missing asset is a plain 404, never the app.
+	handle /assets/* {
+		@found file
+		header @found Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# The voucher lookup on the page's own origin, proxied to the voucher server at API_UPSTREAM;
+	# build the page with VITE_VOUCHER_SERVER set to its own origin
+	# handle /api/* {
+	# 	reverse_proxy {$API_UPSTREAM} {
+	# 		header_up Host {upstream_hostport}
+	# 	}
+	# }
+
+	# Every other path is a voucher id, or nothing: always the app, revalidated on each load.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	log
+}
