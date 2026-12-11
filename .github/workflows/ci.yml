@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Typecheck and build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: build-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.29.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+  # Builds the page against the voucher server and copies it to the web server, over SSH. Every
+  # setting comes from the repository's secrets:
+  #   VOUCHER_SERVER      the voucher server's origin, baked into the page
+  #   DEPLOY_TARGET       user@host to copy to
+  #   DEPLOY_PATH         the directory the web server serves the page from
+  #   DEPLOY_SSH_KEY      a private key that user accepts
+  #   DEPLOY_KNOWN_HOSTS  the host's line for known_hosts (ssh-keyscan <host>), so it is verified
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      VOUCHER_SERVER: ${{ secrets.VOUCHER_SERVER }}
+      DEPLOY_TARGET: ${{ secrets.DEPLOY_TARGET }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    steps:
+      # Without a voucher server the page makes vouchers up from its path: never deploy that
+      - name: Check the secrets
+        run: |
+          for name in VOUCHER_SERVER DEPLOY_TARGET DEPLOY_PATH DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Set the $name secret to deploy."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.29.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          VITE_VOUCHER_SERVER: ${{ secrets.VOUCHER_SERVER }}
+      - name: Copy to the web server
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes -r dist/* "$DEPLOY_TARGET:$DEPLOY_PATH/"
