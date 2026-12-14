@@ -126,6 +126,13 @@ canvas {
   color: var(--colors-alpha-white-55);
   font-size: var(--font-sizes-sm);
   line-height: var(--line-heights-normal);
+  transition: opacity var(--durations-normal) ease;
+}
+
+/* The toast drops in over the credits, on a phone or a narrow window: they step aside while it shows */
+#toast.shown ~ #credits {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Where the line breaks, it breaks before "using", never inside what follows */
